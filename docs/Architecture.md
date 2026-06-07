@@ -1,0 +1,3 @@
+# Architecture
+
+React -> FastAPI -> PostgreSQL.

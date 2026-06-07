@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: bcrg_reporting_postgres
+    environment:
+      POSTGRES_DB: bcrg_reporting
+      POSTGRES_USER: bcrg
+      POSTGRES_PASSWORD: bcrg123
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_reporting_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - bcrg_reporting_net
+
+  backend:
+    build: ./backend
+    container_name: bcrg_reporting_backend
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql://bcrg:bcrg123@postgres:5432/bcrg_reporting
+      JWT_SECRET: bcrg_reporting_secret
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./backend/app:/app/app
+    networks:
+      - bcrg_reporting_net
+
+  frontend:
+    image: node:20-alpine
+    container_name: bcrg_reporting_frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5174:5173"
+    depends_on:
+      - backend
+    networks:
+      - bcrg_reporting_net
+
+volumes:
+  postgres_reporting_data:
+
+networks:
+  bcrg_reporting_net:
